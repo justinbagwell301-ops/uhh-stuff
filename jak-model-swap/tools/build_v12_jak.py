@@ -5,7 +5,7 @@ from eyelid import *
 from scipy.spatial import cKDTree
 SRC,OUT=sys.argv[1],sys.argv[2]
 EYES=json.load(open('rip_eyes.json'))
-CEN=np.array([0.1239,2.4855]); A,B,NX=0.035,0.048,2.6      # opening centred on the game's iris
+CEN=np.array([0.1209,2.4855]); A,B,NX=0.037,0.056,2.2      # opening centred on the game's iris
 HEAD=6
 g,pr,_=load(SRC)
 raw=open(SRC,'rb').read(); l=struct.unpack('<I',raw[12:16])[0]; sj=json.loads(raw[20:20+l]); blob=g.binary_blob()
@@ -37,6 +37,9 @@ for s,key in ((1,'rip_jak.glb:programmer_eye_left'),(-1,'rip_jak.glb:programmer_
     c=np.array([s*CEN[0],CEN[1]])
     op=c+superellipse(th,A,B,NX)
     box=lambda Q: (s*Q[:,0]>0.02)&(s*Q[:,0]<0.22)&(Q[:,1]>2.38)&(Q[:,1]<2.6)&(Q[:,2]>0.12)
+    # every point of the opening must have the game's eye behind it
+    gr=[c+superellipse(th,A*f+0.002,B*f+0.002,NX) for f in (1.0,0.8,0.5,0.2)]
+    gp=np.vstack(gr); assert not np.isnan(raycast(eyeT,gp[:,0],gp[:,1])).any(),'opening larger than the game eye'
     rimr=boundary_loop_radius(H['P'],H['I'],c,th,box)
     assert not np.isnan(rimr).any(), np.isnan(rimr).sum()
     V,UV,F=build_plate(eyeT,faceT_orig,H['P'][H['I']],rimr,c,op,s,skinuv)
