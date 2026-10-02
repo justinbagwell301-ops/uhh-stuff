@@ -28,9 +28,11 @@ plates=[]; lashes=[]
 tree=cKDTree(H['P'][:, :2]*[1,1])
 # one even skin tone for the lids: the face's UV at the cheek just under each eye
 _ct=cKDTree(H['P'])
+_front=np.where((H['P'][:,2]>0.18)&(H['P'][:,1]>2.3))[0]; _ft=cKDTree(H['P'][_front])
 def skinuv(V):
-    s=np.sign(V[:,0].mean()); i=_ct.query([s*0.115,2.405,0.30])[1]
-    return np.tile(H['UV'][i],(len(V),1))
+    # colour from the surrounding skin (the texture's socket shading is painted out afterwards)
+    d,i=_ft.query(V,k=6); w=1/np.maximum(d,1e-4)**2; w/=w.sum(1,keepdims=True)
+    return (H['UV'][_front][i]*w[:,:,None]).sum(1)
 lashtex=names.index('Material__64'); LUV=[0.746,0.945]
 for s,key in ((1,'rip_jak.glb:programmer_eye_left'),(-1,'rip_jak.glb:programmer_eye_right')):
     e=EYES[key]; eyeT=np.array(e['P'])[np.array(e['I'])]

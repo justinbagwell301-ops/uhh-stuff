@@ -12,7 +12,7 @@ VIEWS={'front':lambda P:(P[:,0],P[:,1],P[:,2]),            # look along -z, x ri
        'right':lambda P:(-P[:,2],P[:,1],-P[:,0]),          # character's right side (-x) toward camera
        'left':lambda P:(P[:,2],P[:,1],P[:,0]),
        'top':lambda P:(P[:,0],-P[:,2],P[:,1])}
-def render(prims,tex,view='front',lo=None,hi=None,size=600,poskey='P',bg=(40,40,50),hl=None):
+def render(prims,tex,view='front',lo=None,hi=None,size=600,poskey='P',bg=(40,40,50),hl=None,smooth=False,nkey='N'):
     allp=np.vstack([d[poskey] for d in prims])
     proj=[VIEWS[view](d[poskey]) for d in prims]
     U=np.concatenate([p[0] for p in proj]); V=np.concatenate([p[1] for p in proj])
@@ -43,6 +43,12 @@ def render(prims,tex,view='front',lo=None,hi=None,size=600,poskey='P',bg=(40,40,
             n=n/nn if nn>0 else n
             nv=np.array(VIEWS[view](n[None])).ravel()
             sh=0.45+0.55*abs(nv@L)
+            if smooth and nkey in d:
+                Nv=np.array(VIEWS[view](d[nkey][f])).T            # (3 verts,3)
+                pn=a[...,None]*Nv[0]+b[...,None]*Nv[1]+c[...,None]*Nv[2]
+                pn/=np.linalg.norm(pn,axis=-1,keepdims=True)+1e-9
+                sh=(0.45+0.55*np.abs(pn@L))[...,None]
+            else: sh=np.full(m.shape+(1,),sh)
             if uv is not None:
                 tu=a*uv[f[0],0]+b*uv[f[1],0]+c*uv[f[2],0]; tv=a*uv[f[0],1]+b*uv[f[1],1]+c*uv[f[2],1]
                 px=T[(np.mod(tv,1)*th).astype(int).clip(0,th-1),(np.mod(tu,1)*tw).astype(int).clip(0,tw-1)]
