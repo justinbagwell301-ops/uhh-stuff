@@ -1,6 +1,6 @@
 # Jak & Daxter model swap (OpenGOAL, Jak 1)
 
-`JakDaxter_ModelSwap_OpenGOAL_v16.zip` is the latest installable mod: v15's models with 4x textures and subdivided skin, fur and clothes (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
+`JakDaxter_ModelSwap_OpenGOAL_v17.zip` is the latest installable mod: v16 (v15's models with 4x textures and subdivided skin, fur and clothes) with Jak's cheekbones and jaw softened (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
 
 `tools/` rebuilds Jak from the v9 model:
 
@@ -25,6 +25,10 @@ python3 make_hires.py eichar-lod0.glb v16_jak.glb jak          # main Jak (head 
 python3 make_hires.py alt_eichar-lod0.glb v16_jak_alt.glb jak --head 1   # static-eyes Jak: head not subdivided yet
 python3 make_hires.py sidekick-lod0.glb v16_dax.glb dax
 python3 cmp16.py cmp.png old.glb new.glb          # Jak before/after renders (cmp16_dax.py for Daxter)
+# v17 softer Jak face (run on the v16 Jak files):
+python3 smooth_face.py v16_jak.glb v17_jak.glb
+python3 smooth_face.py v16_jak_alt.glb v17_jak_alt.glb
+python3 cmp_clay.py cmp.png old.glb new.glb       # textured + untextured head renders
 ```
 
 - `skel.py`: Jak's in-game skeleton (joint names and bind positions from the eichar-lod0 rip) and a simple poser.
@@ -37,3 +41,4 @@ python3 cmp16.py cmp.png old.glb new.glb          # Jak before/after renders (cm
 - `subdiv.py`, `finish_normals.py`, `inpaint_socket.py`: v15 smoothing, shading and texture clean-up.
 - `esrgan.py`: CPU Real-ESRGAN (ncnn) texture upscaler. `realesrgan-x4plus-anime` gave the cleanest result on these textures.
 - `make_hires.py`: v16. Subdivides skin/fur/clothes/hair once with open edges pinned and the authored normals interpolated, and upscales every texture 4x.
+- `smooth_face.py`: v17. Reshapes the face width profile (narrower cheekbone peak, fuller lower cheeks and jaw, `--cheek` sets how much, default 1.6) and then low-pass smooths the face skin (Taubin, no shrinkage). A mask pins the eye ring (so the eyelids still fit), the neck cut, ears, brow line, and mostly the lips and nose tip. Head normals are recomputed. A plain Laplacian/curvature flow on the cheeks was tried first and made the face gaunt, so don't use one.
