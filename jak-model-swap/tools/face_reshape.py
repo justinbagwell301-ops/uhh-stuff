@@ -4,23 +4,25 @@ import json,struct,sys,numpy as np
 from gl import load
 from writer import write
 SRC,OUT=sys.argv[1],sys.argv[2]
-K=dict(widen=0.38, cheek_fwd=0.020, nose=0.45, nose_up=0.005, pout=0.005, chin_back=0.0, chin_up=0.28, nose_narrow=0.18)
+K=dict(widen=0.38, cheek_fwd=0.009, nose=0.45, nose_up=0.005, pout=0.005, chin_back=0.0, chin_up=0.28, nose_narrow=0.18)
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def bump(p,c,r):
     d=np.sqrt((((p-np.array(c))/np.array(r))**2).sum(1)); return np.clip(1-d,0,1)**2*(3-2*np.clip(1-d,0,1))
 def field(P):
     x,y,z=P[:,0],P[:,1],P[:,2]; ax=np.abs(x); sx=np.sign(x); D=np.zeros_like(P)
-    top=1-ss(2.375,2.405,y)                       # nothing moves at/above the lower eyelids
+    top=1-ss(2.385,2.41,y)                        # nose/chin edits stay below the lower eyelids
     zf=ss(-0.04,0.10,z)                           # back of the head/neck stays
     # 1) wider, rounder lower face: push the sides out, most around the mouth/cheek line, less at the chin, none at the neck
-    # scale of the face width by height: round cheeks under the eyes, narrowing smoothly into a rounded chin
-    Y=[2.18,2.22,2.25,2.28,2.31,2.34,2.37,2.40,2.42]; S=[1.0,0.93,0.88,0.94,1.0,1.07,1.13,1.06,1.0]
+    # scale of the face width by height: oval face, widest at the cheekbones, narrowing into a small rounded chin.
+    # Near eye level only the sides beyond the eyes move, so the eyes stay on the game's eye meshes.
+    Y=[2.18,2.22,2.25,2.28,2.31,2.34,2.37,2.40,2.44,2.50,2.56]; S=[1.0,0.93,0.87,0.88,0.92,0.98,1.05,1.09,1.07,1.03,1.0]
     sc=np.interp(y,Y,S)
-    ramp=ss(0.025,0.08,ax)
-    D[:,0]+=x*(sc-1)*ramp*zf*(1-ss(0.24,0.30,ax))
+    x0=0.025+(0.165-0.025)*ss(2.33,2.40,y)
+    ramp=ss(x0,x0+0.06,ax)
+    D[:,0]+=sx*np.clip(ax-x0,0,None)*(sc-1)*ramp*zf*(1-ss(0.24,0.30,ax))*(1-ss(2.52,2.58,y))
     # 2) fuller cheeks: forward bulge below the eyes, either side of the nose
     for s in (1,-1):
-        b=bump(P,[s*0.115,2.375,0.30],[0.07,0.045,0.13])*top
+        b=bump(P,[s*0.11,2.352,0.30],[0.07,0.05,0.13])*(1-ss(2.385,2.41,y))
         D[:,2]+=K['cheek_fwd']*b; D[:,0]+=s*0.004*b
     # 3) small, softer nose: pull the tip back toward the face and up a touch
     nb=bump(P,[0,2.38,0.37],[0.045,0.04,0.05])*top
@@ -53,6 +55,12 @@ for d in pr:
                 for c in range(3): np.add.at(acc,inv[d['I'][:,c]],fn)
                 acc/=np.linalg.norm(acc,axis=1,keepdims=True)+1e-12; return acc[inv]
             N=d['N']+(sm(newP)-sm(P)); d['N']=N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-12)
+        if names[d['mat']]=='Material__77':
+            for sgn in (1,-1):
+                m=np.sign(newP[:,0])==sgn
+                if m.any():
+                    c=newP[m].mean(0); c[1]=newP[m][:,1].max()
+                    newP[m]=c+(newP[m]-c)*0.6
         d['P']=newP.astype(np.float32)
         print(names[d['mat']],'max move',np.abs(Dv).max(0).round(4))
 for d in pr:

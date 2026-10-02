@@ -1,6 +1,6 @@
 # Jak & Daxter model swap (OpenGOAL, Jak 1)
 
-`JakDaxter_ModelSwap_OpenGOAL_v15.zip` is the latest installable mod (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
+`JakDaxter_ModelSwap_OpenGOAL_v16.zip` is the latest installable mod (high resolution; v15 is the lower-resolution fallback) (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
 
 `tools/` rebuilds Jak from the v9 model:
 
@@ -28,3 +28,13 @@ python3 build_dax_v10.py v9_dax_alt.glb v10_dax_alt.glb nolids
 - `eyelid.py` / `build_v12_jak.py`: Jak's eyelids, built so they always sit in front of the game's eye and tuck under the face skin at their outer edge.
 - `face_reshape.py`: smooth reshaping of Jak's lower face (width profile by height, cheeks, chin, nose, lip). Everything from the lower eyelids up is untouched.
 - `subdiv.py`, `finish_normals.py`, `inpaint_socket.py`: v15 smoothing, shading and texture clean-up.
+
+v16 (high resolution) pipeline:
+```
+python3 subdiv_all.py v10_jak.glb v10h_jak.glb 2 1     # head x2, everything else x1 (Loop)
+python3 build_v12_jak.py v10h_jak.glb v13h_jak.glb
+python3 face_reshape.py v13h_jak.glb v16a_jak.glb
+python3 finish_normals.py v16a_jak.glb v16b_jak.glb
+python3 inpaint_socket.py v16b_jak.glb v16_jak.glb
+```
+- `psarc.py`: unpacks PS3 .psarc archives (used to check the Collection's menu: it's a pre-rendered image sequence, no 3D model).
