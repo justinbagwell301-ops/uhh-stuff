@@ -95,5 +95,12 @@ if LIDS:
     print('lid plate verts',len(pl['P']))
 for d in pr:
     if 'N' not in d: d['N']=np.tile([0,0,1.0],(len(d['P']),1))
+# OpenGOAL keeps one draw per material: every new part needs its own material entry,
+# otherwise it replaces the Face/Nose draw that shares the material.
+def newmat(src_idx,name):
+    m=json.loads(json.dumps(sj['materials'][src_idx])); m['name']=name; sj['materials'].append(m); return len(sj['materials'])-1
+mouth['mat']=newmat(mouth['mat'],'MouthLine')
+for p in plates: p['mat']=newmat(p['mat'],'EyeLids')
 pr+= [mouth]+plates
+used=[p['mat'] for p in pr]; assert len(used)==len(set(used)),used
 print('wrote',OUT,write(sj,blob,pr,OUT,'daxter-model-swap v10 (skeleton-fitted, mouth line, eyelids)'))
