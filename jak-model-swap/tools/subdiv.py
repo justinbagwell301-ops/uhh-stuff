@@ -4,7 +4,7 @@ import json,struct,sys,numpy as np
 from collections import defaultdict
 from gl import load
 from writer import write
-def loop_subdivide(P,UV,J,W,I):
+def loop_subdivide(P,UV,J,W,I,fix_boundary=False,N=None):
     key=np.round(P/1e-6).astype(np.int64); _,wid,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel()
     Q=P[wid].astype(float); nW=len(Q); F=inv[I]
     # welded edges -> faces
@@ -21,6 +21,7 @@ def loop_subdivide(P,UV,J,W,I):
     for v in range(nW):
         if v in bad or not nb[v]: continue
         if bnb[v]:
+            if fix_boundary: continue          # open edges (material borders) stay exactly where they are, so neighbouring pieces never crack apart
             if len(bnb[v])==2: a,b=list(bnb[v]); Qn[v]=0.75*Q[v]+0.125*(Q[a]+Q[b])
             continue
         n=len(nb[v]); beta=3/(8*n) if n>3 else 3/16
@@ -31,7 +32,7 @@ def loop_subdivide(P,UV,J,W,I):
         if len(os)==2 and u not in bad and v not in bad: epos[(u,v)]=0.375*(Q[u]+Q[v])+0.125*(Q[os[0]]+Q[os[1]])
         else: epos[(u,v)]=0.5*(Q[u]+Q[v])
     # build output per original (unwelded) vertex ids so UV seams are kept
-    outP=[Qn[inv[i]] for i in range(len(P))]; outUV=list(UV); outJ=list(J); outW=list(W)
+    outP=[Qn[inv[i]] for i in range(len(P))]; outUV=list(UV); outJ=list(J); outW=list(W); outN=None if N is None else list(N)
     mid={}
     def blendw(a,b):
         acc={}
@@ -48,12 +49,15 @@ def loop_subdivide(P,UV,J,W,I):
             wu,wv=inv[a],inv[b]; mid[k]=len(outP)
             outP.append(epos[(min(wu,wv),max(wu,wv))]); outUV.append(0.5*(UV[a]+UV[b]))
             jj,ww=blendw(a,b); outJ.append(jj); outW.append(ww)
+            if outN is not None:                   # normals: interpolate the authored ones, so the shading (and any seams) stay as designed
+                n=N[a]+N[b]; ln=np.linalg.norm(n); outN.append(n/ln if ln>1e-6 else N[a])
         return mid[k]
     NI=[]
     for a,b,c in I:
         ab,bc,ca=m(a,b),m(b,c),m(c,a)
         NI+=[[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]]
-    return np.array(outP),np.array(outUV),np.array(outJ),np.array(outW),np.array(NI)
+    res=(np.array(outP),np.array(outUV),np.array(outJ),np.array(outW),np.array(NI))
+    return res if outN is None else res+(np.array(outN),)
 def smooth_normals(P,I):
     key=np.round(P/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel()
     fn=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]); acc=np.zeros((inv.max()+1,3))

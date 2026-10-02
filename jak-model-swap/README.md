@@ -1,6 +1,6 @@
 # Jak & Daxter model swap (OpenGOAL, Jak 1)
 
-`JakDaxter_ModelSwap_OpenGOAL_v15.zip` is the latest installable mod (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
+`JakDaxter_ModelSwap_OpenGOAL_v16.zip` is the latest installable mod: v15's models with 4x textures and subdivided skin, fur and clothes (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
 
 `tools/` rebuilds Jak from the v9 model:
 
@@ -18,6 +18,13 @@ python3 finish_normals.py v15a_jak.glb v15b_jak.glb   # smooth shading
 python3 inpaint_socket.py v15b_jak.glb v15_jak.glb    # paint out the old eye-socket square
 python3 build_dax_v10.py v9_dax.glb v12_dax.glb nolids   # v13 Daxter: mouth line only
 python3 build_dax_v10.py v9_dax_alt.glb v10_dax_alt.glb nolids
+# v16 high resolution (run on the v15 files from the v15 zip):
+pip install ncnn   # CPU Real-ESRGAN; models = the models/ folder of realesrgan-ncnn-vulkan-20220424-ubuntu.zip from the Real-ESRGAN v0.2.5.0 release
+export ESRGAN_MODELS=/path/to/models
+python3 make_hires.py eichar-lod0.glb v16_jak.glb jak          # main Jak (head already subdivided in v15)
+python3 make_hires.py alt_eichar-lod0.glb v16_jak_alt.glb jak --head 1   # static-eyes Jak: head not subdivided yet
+python3 make_hires.py sidekick-lod0.glb v16_dax.glb dax
+python3 cmp16.py cmp.png old.glb new.glb          # Jak before/after renders (cmp16_dax.py for Daxter)
 ```
 
 - `skel.py`: Jak's in-game skeleton (joint names and bind positions from the eichar-lod0 rip) and a simple poser.
@@ -28,3 +35,5 @@ python3 build_dax_v10.py v9_dax_alt.glb v10_dax_alt.glb nolids
 - `eyelid.py` / `build_v12_jak.py`: Jak's eyelids, built so they always sit in front of the game's eye and tuck under the face skin at their outer edge.
 - `face_reshape.py`: smooth reshaping of Jak's lower face (width profile by height, cheeks, chin, nose, lip). Everything from the lower eyelids up is untouched.
 - `subdiv.py`, `finish_normals.py`, `inpaint_socket.py`: v15 smoothing, shading and texture clean-up.
+- `esrgan.py`: CPU Real-ESRGAN (ncnn) texture upscaler. `realesrgan-x4plus-anime` gave the cleanest result on these textures.
+- `make_hires.py`: v16. Subdivides skin/fur/clothes/hair once with open edges pinned and the authored normals interpolated, and upscales every texture 4x.
