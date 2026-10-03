@@ -20,7 +20,7 @@ def smooth_rows(F, lam_d):
     D = []
     for i in range(len(F.cs)):
         for j in range(i + 1, len(F.cs)):
-            if np.linalg.norm(F.cs[i] - F.cs[j]) < 0.09:
+            if np.linalg.norm(F.cs[i] - F.cs[j]) < 2.0 * F.s:
                 r = np.zeros((3, F.K))
                 for q in range(3): r[q, 3 * i + q] = 1; r[q, 3 * j + q] = -1
                 D.append(r)

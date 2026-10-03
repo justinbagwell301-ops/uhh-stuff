@@ -1,6 +1,6 @@
 # Jak & Daxter model swap (OpenGOAL, Jak 1)
 
-`JakDaxter_ModelSwap_OpenGOAL_v16.zip` is the latest installable mod (high resolution; v15 is the lower-resolution fallback) (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
+`JakDaxter_ModelSwap_OpenGOAL_v19_HD.zip` is the latest installable mod (v18 HD head with the lower face refitted to the PS3 launcher video; see `v19_wip/HANDOFF.md`). `JakDaxter_ModelSwap_OpenGOAL_v16.zip` is the latest from the earlier pipeline (high resolution; v15 is the lower-resolution fallback) (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
 
 `tools/` rebuilds Jak from the v9 model:
 

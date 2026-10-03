@@ -1,4 +1,4 @@
-# Jak model: v19 work-in-progress handoff (2026-10-03)
+# Jak model: v19 notes (2026-10-03)
 
 ## Goal
 Make Jak's head in the OpenGOAL model swap (`eichar-lod0.glb`) look like Jak in the PS3 Collection
@@ -54,14 +54,19 @@ not chubby; no hard angles or creases.
   symmetric residual in front views). The user is happy with the eyes, so they were left alone.
 
 ## Status
-- Best fit so far: `data/V_t4.npy` (welded head vertices) and `data/a_t4.npy` (control-point
-  coefficients). It brings the chin forward and rounder and fills the cheekbone area out by about
-  0.01-0.015 units per side. Outline gaps went from about 7-8 px to about 2-3 px at half resolution on
-  most traced frames (frame 61 stays at about 6, frame 100 at about 6).
-- **Not deliverable yet.** t4 makes a crease or ledge under the chin and along the jaw (see
-  `qa/clay_t4.jpg`, `qa/cmp_t4.jpg`). The likely cause is the neck lock (`weights3`,
-  `ss(y, 2.12, 2.20)`) fighting the chin moving forward. v19 has not been built, packaged or given to
-  the user.
+- **v19 is built**: `../JakDaxter_ModelSwap_OpenGOAL_v19_HD.zip`. The head is `data/V_v19.npy`
+  (welded head vertices).
+- Made with: `EYE_LO=0.02 EYE_HI=0.07 NCS=36 NCM=11 python3 fit8.py 6 0.04 300 300 3000 2000 2.02 2.20 t12`,
+  then `evalfit.local_fair(..., thr=8, rings=3, iters=6)` on the result, then `glbwrite.build`.
+  The settings are radius 0.04 with 36 mirrored side and 11 centre-line control points; fairness
+  (Laplacian of the change) weight 2000; the neck fades in between heights 2.02 and 2.20; the eyes are
+  protected out to 0.02-0.07 units.
+- Result: median gap to the traced outlines is about 1-2 px (half res) on most frames (61 and 100
+  about 4-6, against 6-8 for v18). 21 edges are more than 15 degrees sharper than v18 (the
+  abandoned t4 had 252). Bone weights, texture mapping and triangles are unchanged; a posed rig test
+  is in `qa/posetest.jpg`.
+- Not yet tested in game. The video's lower face is still a little wider and softer than v19's.
+- `crease.py` measures sharpening against v18; `evalfit.py` gives per-frame outline gaps.
 
 ## Code (`py/`); run from a working dir that has `v18.glb`, `fr/`, `trk/`
 - Setup used: `pip install numpy scipy opencv-python-headless pillow bpy` (bpy 5.0.1), then

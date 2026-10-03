@@ -1,6 +1,8 @@
 import numpy as np, cv2
 import cam
 SC = 0.5
+import os
+EYE_LO, EYE_HI = float(os.environ.get("EYE_LO", 0.012)), float(os.environ.get("EYE_HI", 0.045))
 def weights(V, eyes):
     """how free each head vertex is to move: lower face only."""
     def ss(x, a, b):
@@ -9,7 +11,7 @@ def weights(V, eyes):
     w = (1 - ss(y, 2.415, 2.475)) * ss(y, 2.08, 2.17) * ss(z, -0.12, -0.02) * (1 - ss(x, 0.25, 0.33))
     from scipy.spatial import cKDTree
     d, _ = cKDTree(eyes).query(V)
-    w *= ss(d, 0.012, 0.045)
+    w *= ss(d, EYE_LO, EYE_HI)
     return w
 def contour(head, V, w, R, t, f, dep, wmin=0.25):
     C = -R.T @ t
