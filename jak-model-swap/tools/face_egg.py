@@ -27,7 +27,7 @@ FADE_Y0,FADE_Y1=2.13,2.275   # the widening fades in over this height range
 NO_NARROW_Y=2.235            # below this height the jaw is never narrowed (above it the outline can be corrected either way)
 # mouth/nose drop (down), by original height; the chin bottom and everything below does not move
 DROP_Y=[2.40,2.38,2.317,2.28,2.25,2.22,2.215]
-DROP_D=[0.000,0.011,0.032,0.026,0.014,0.003,0.000]
+DROP_D=[0.000,0.010,0.024,0.020,0.011,0.002,0.000]
 # egg: half-width by NEW height. Cheek line from the user's drawing, vertical-ish sides, then a half-ellipse (centre 2.31, a=0.165, b=0.09) into the chin
 SIDE_Y=[2.44,2.41,2.38,2.356,2.335]
 SIDE_W=[0.186,0.187,0.178,0.170,0.167]
