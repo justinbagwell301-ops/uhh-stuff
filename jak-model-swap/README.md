@@ -1,6 +1,6 @@
 # Jak & Daxter model swap (OpenGOAL, Jak 1)
 
-`JakDaxter_ModelSwap_OpenGOAL_v21.zip` is the latest installable mod: v16 (v15's models with 4x textures and subdivided skin, fur and clothes) with Jak's face reshaped into an egg with a short round U chin, following the user's drawings on the video frames and renders (cheek line, side jaw/chin curve, egg outline), and his eyes given the game eye's flat-bottom shape. Older versions are kept for comparison: v11 hides Daxter's face; v17, v18, v19 and v20's face edits are dead ends (see below).
+`JakDaxter_ModelSwap_OpenGOAL_v22.zip` is the latest installable mod: v16 (v15's models with 4x textures and subdivided skin, fur and clothes) with Jak's face reshaped into an egg with a rounded U chin, following the user's drawings on the video frames and renders (cheek line, side jaw/chin curve, egg outline) and checked against the upscaled launcher video, and his eyes given the game eye's flat-bottom shape. Older versions are kept for comparison: v11 hides Daxter's face; v17 to v20's face edits are dead ends (see below); v21 is v22 without the jaw lift.
 
 `tools/` rebuilds Jak from the v9 model:
 
@@ -25,17 +25,17 @@ python3 make_hires.py eichar-lod0.glb v16_jak.glb jak          # main Jak (head 
 python3 make_hires.py alt_eichar-lod0.glb v16_jak_alt.glb jak --head 1   # static-eyes Jak: head not subdivided yet
 python3 make_hires.py sidekick-lod0.glb v16_dax.glb dax
 python3 cmp16.py cmp.png old.glb new.glb          # Jak before/after renders (cmp16_dax.py for Daxter)
-# v21 Jak (rebuilt from v10; replaces the v15 face steps and the v17-v20 face edits):
+# v22 Jak (rebuilt from v10; replaces the v15 face steps and the v17-v20 face edits):
 python3 subdiv.py v10_jak.glb v10s_jak.glb
 python3 build_v12_jak.py v10s_jak.glb v13h_jak.glb --shape hull --round 7   # eye opening follows the outline of the game's eye mesh
 SM="--cheek 0 --strength 1.0 --zramp -0.45 -0.15"
-python3 face_egg.py v13h_jak.glb f1.glb                                     # egg face: cheek line, round U chin (silhouette-measured)
+python3 face_egg.py v13h_jak.glb f1.glb --lift 0.08                         # egg face: cheek line, round U chin (silhouette-measured); --lift only on this first pass
 python3 smooth_face.py f1.glb f2.glb $SM --iters 200 --jaw 60               # smooth skin + jaw, recompute head normals
 python3 face_egg.py f2.glb f3.glb --drop 0                                  # correct the outline after smoothing
 python3 smooth_face.py f3.glb f4.glb $SM --iters 60 --jaw 60
 python3 face_egg.py f4.glb f5.glb --drop 0 && python3 face_egg.py f5.glb f6.glb --drop 0   # final outline corrections, no smoothing after
 python3 face_tex.py f6.glb f7.glb                                           # fill the old socket, soften painted shading (256 px)
-python3 make_hires.py f7.glb v21_jak.glb jak                                # subdivide organic parts + 4x textures
+python3 make_hires.py f7.glb v22_jak.glb jak                                # subdivide organic parts + 4x textures
 # static-eyes Jak (painted eyes stay): same chain from v10_alt.glb without the eye step, face_tex.py --below-eyes at the end
 # checking against the video / the user's drawings:
 python3 sil_front.py model.glb                         # rendered front silhouette half-width by height next to face_egg's target
@@ -63,3 +63,5 @@ python3 cmp_ref.py cmp.png model.glb ref_front.png ref_34a.png ref_34b.png ref_p
 - `face_egg.py`: v21 face shape (replaces `face_u.py`). The width target is the user's cheek line (x=0.187 at y=2.448, 0.170 at y=2.356) down to a half-ellipse round chin; the chin underside and neck are NOT moved (face_u's chin lengthening to y~2.10 plus squeezing the neck top into a wedge is what made the long V of v19/v20), and the lower jaw is only widened, never narrowed. The current width is the rendered silhouette (`sil_front.py`), not vertex positions (those come out ~0.01 narrow after smoothing), so run it again with `--drop 0` after smoothing to correct the outline. Mouth/nose drop ~0.02 (`--drop`), eyelids and everything at/above y=2.40 never move; earrings shift with the local face edge, collar flaps follow.
 - `smooth_face.py --zramp A B`: how far back along z the smoothing fades in (default -0.02 0.10 leaves a groove along the jaw line where smoothed and unsmoothed skin meet; v21 uses -0.45 -0.15). `--jaw N` is an extra smoothing pass over the jaw line: keep it small (60-150); 600 spreads the cheeks out past the user's line.
 - `sil_front.py`, `overlay_ref.py`: measuring against the video (the video is a low-angle shot, so its chin bottom looks ~0.03 lower than a level view of the same geometry; the profile frames are the reliable chin measure).
+- `face_egg.py --lift H` (v22, first pass only): raises the outer jaw underside by up to H (0.08) by |x|, leaving the chin centre in place, so the bottom of the face is a rounded U from the front (a flat underside reads as a squared-off shelf) and the jaw edge rises toward the ear like the user's side curve. The mouth drop is 0.032 at the lip line (the video's mouth line is at y~2.283).
+- `overlay_ref.py` iris coordinates: for the 4.5 s frame of the video use 255 350 321.65 348 (1x pixels; found as the dark-iris centroids in the upscaled frame). The defaults in the script (256,343,322,347) are ~5 px too high, which made every earlier overlay ~0.015 off vertically.

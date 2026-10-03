@@ -9,7 +9,9 @@ Only the cheek/jaw is widened (the original jaw column at the mouth is only ~0.1
 the mouth/nose are lowered a little (as in the video), and the neck and the jaw underside are left alone.
 Parts that sit on the skin (teeth, brows, earrings, collar flaps) follow. Eyelids and everything at/above y=2.40 never move.
 
-    python3 face_egg.py IN.glb OUT.glb [--width 1.0] [--drop 1.0]
+    python3 face_egg.py IN.glb OUT.glb [--width 1.0] [--drop 1.0] [--lift 0.0]
+--lift raises the outer jaw underside (only the sides; the chin centre stays where it is), so the bottom of the face is a U / oval seen from the front
+and the jaw edge rises toward the ear as in the user's side drawing. Use it on the first pass only.
 Run it twice: once with the default drop, then (after smoothing) again with --drop 0 to correct the outline. The current width is the
 rendered front silhouette of the skin, which is what the eye sees (vertex positions alone come out ~0.01 narrow after smoothing).
 """
@@ -18,14 +20,14 @@ from gl import load
 from writer import write
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def opt(k,d): return type(d)(sys.argv[sys.argv.index(k)+1]) if k in sys.argv else d
-WIDTH,DROP=opt('--width',1.0),opt('--drop',1.0)
+WIDTH,DROP,LIFT=opt('--width',1.0),opt('--drop',1.0),opt('--lift',0.0)
 
 CHIN_Y=2.215                 # underside of the chin: stays where the model has it
 FADE_Y0,FADE_Y1=2.13,2.275   # the widening fades in over this height range
 NO_NARROW_Y=2.235            # below this height the jaw is never narrowed (above it the outline can be corrected either way)
 # mouth/nose drop (down), by original height; the chin bottom and everything below does not move
 DROP_Y=[2.40,2.38,2.317,2.28,2.25,2.22,2.215]
-DROP_D=[0.000,0.010,0.024,0.020,0.011,0.002,0.000]
+DROP_D=[0.000,0.011,0.032,0.026,0.014,0.003,0.000]
 # egg: half-width by NEW height. Cheek line from the user's drawing, vertical-ish sides, then a half-ellipse (centre 2.31, a=0.165, b=0.09) into the chin
 SIDE_Y=[2.44,2.41,2.38,2.356,2.335]
 SIDE_W=[0.186,0.187,0.178,0.170,0.167]
@@ -64,6 +66,9 @@ def field(P,cur,collar=False,rigid=False):
     u=np.clip((ax-cen)/np.maximum(Wc-cen,1e-3),0,None); ramp=np.where(u<=1,u**1.2,1.0)   # exponent >=1 so the centre line can't pinch
     wall=1-ss(Wc+0.015,Wc+0.07,ax) if not collar else 1-ss(Wc+0.13,Wc+0.22,ax)   # ears/hair beyond the face edge stay; the collar flaps go with the cheeks
     D[:,0]=sx*delta*ramp*wall*front*(1-eye_free)
+    if LIFT>0 and not collar:                                                  # jaw lift: sides of the jaw underside move up, the chin centre does not
+        side=ss(0.03,0.16,ax)**1.5; band=ss(2.12,2.20,y)*(1-ss(2.27,2.33,y)); zf=ss(0.0,0.12,z)
+        D[:,1]+=LIFT*side*band*zf
     if rigid: D[:,0]=sx*delta                                                  # earrings: shift with the local face edge so they keep hanging beside the jaw
     return D
 if __name__=='__main__':
