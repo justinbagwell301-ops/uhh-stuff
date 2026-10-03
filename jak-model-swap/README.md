@@ -1,6 +1,6 @@
 # Jak & Daxter model swap (OpenGOAL, Jak 1)
 
-`JakDaxter_ModelSwap_OpenGOAL_v18.zip` is the latest installable mod: v16 (v15's models with 4x textures and subdivided skin, fur and clothes) with Jak's face rounded to match the launcher video (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
+`JakDaxter_ModelSwap_OpenGOAL_v19.zip` is the latest installable mod: v16 (v15's models with 4x textures and subdivided skin, fur and clothes) with Jak's face rebuilt to the U-shaped face of the launcher video and his eyes given the game eye's flat-bottom shape (older versions are kept for comparison; v11 has a bug that hides Daxter's face; v17 and v18 are dead ends, see below).
 
 `tools/` rebuilds Jak from the v9 model:
 
@@ -25,14 +25,20 @@ python3 make_hires.py eichar-lod0.glb v16_jak.glb jak          # main Jak (head 
 python3 make_hires.py alt_eichar-lod0.glb v16_jak_alt.glb jak --head 1   # static-eyes Jak: head not subdivided yet
 python3 make_hires.py sidekick-lod0.glb v16_dax.glb dax
 python3 cmp16.py cmp.png old.glb new.glb          # Jak before/after renders (cmp16_dax.py for Daxter)
-# v17 softer Jak face (run on the v16 Jak files):
-python3 smooth_face.py v16_jak.glb v17_jak.glb
-python3 smooth_face.py v16_jak_alt.glb v17_jak_alt.glb
-python3 cmp_clay.py cmp.png old.glb new.glb       # textured + untextured head renders
-# v18 round face (replaces the v17 step; run on the v16 Jak files):
-python3 round_face.py v16_jak.glb v18_jak.glb
-python3 round_face.py v16_jak_alt.glb v18_jak_alt.glb --puff 0.00015 --taper 1.0 --final 120   # static-eyes Jak: rougher mesh, lighter settings
-python3 cmp_ref.py cmp.png model.glb ref_front.png ref_34a.png ref_34b.png ref_prof.png      # head renders (front, 35, 60, 90 deg) above reference crops
+# v19 Jak (rebuilt from v10; replaces the v15 face steps and the v17/v18 experiments):
+python3 subdiv.py v10_jak.glb v10s_jak.glb
+python3 build_v12_jak.py v10s_jak.glb v13h_jak.glb --shape hull --round 7   # eye opening follows the outline of the game's eye mesh
+python3 face_u.py v13h_jak.glb f1.glb                                       # U-shaped, longer lower face measured from the video; collar follows
+python3 smooth_face.py f1.glb f2.glb --cheek 0 --strength 1.0 --iters 200   # smooth the face skin, recompute head normals
+python3 face_tex.py f2.glb f3.glb                                           # fill the old socket, soften painted shading (run at 256 px)
+python3 make_hires.py f3.glb v19_jak.glb jak                                # subdivide organic parts + 4x textures
+# static-eyes Jak (painted eyes stay): same chain from v10_alt.glb without the eye step
+python3 subdiv.py v10_alt.glb v10s_alt.glb && python3 face_u.py v10s_alt.glb b1.glb && python3 smooth_face.py b1.glb b2.glb --cheek 0 --strength 1.0 --iters 200
+python3 face_tex.py b2.glb b3.glb --below-eyes && python3 make_hires.py b3.glb v19_jak_alt.glb jak
+# checking against the video:
+python3 overlay_ref.py model.glb frame.png out.png     # lay a front render over a video frame, eyes lined up (iris centres as args), to compare outlines
+python3 measure_face.py model.glb                      # measured face half-width by height next to face_u's target
+python3 cmp_ref.py cmp.png model.glb ref_front.png ref_34a.png ref_34b.png ref_prof.png   # head renders at four angles above reference crops
 ```
 
 - `skel.py`: Jak's in-game skeleton (joint names and bind positions from the eichar-lod0 rip) and a simple poser.
@@ -45,6 +51,10 @@ python3 cmp_ref.py cmp.png model.glb ref_front.png ref_34a.png ref_34b.png ref_p
 - `subdiv.py`, `finish_normals.py`, `inpaint_socket.py`: v15 smoothing, shading and texture clean-up.
 - `esrgan.py`: CPU Real-ESRGAN (ncnn) texture upscaler. `realesrgan-x4plus-anime` gave the cleanest result on these textures.
 - `make_hires.py`: v16. Subdivides skin/fur/clothes/hair once with open edges pinned and the authored normals interpolated, and upscales every texture 4x.
-- `smooth_face.py`: v17. Reshapes the face width profile (narrower cheekbone peak, fuller lower cheeks and jaw, `--cheek` sets how much, default 1.6) and then low-pass smooths the face skin (Taubin, no shrinkage). A mask pins the eye ring (so the eyelids still fit), the neck cut, ears, brow line, and mostly the lips and nose tip. Head normals are recomputed. A plain Laplacian/curvature flow on the cheeks was tried first and made the face gaunt, so don't use one.
-- `round_face.py`: v18, replaces `smooth_face.py` for the shipped models. Inflates the cheek/jaw/chin zone along the vertex normal while Taubin-smoothing it (pressure + smoothing), then eases the jaw width in (`--taper`) and runs a final smoothing pass, and softens the face skin's painted shading in the texture (`--tex-amount`, only the texels the face triangles use, lips and nose tip excluded). The eye ring, neck cut, ears and brow line are pinned/faded by a mask, so the eyelids still fit. Strength is `--puff` x `--iters`: 0.0007 made chubby pouches, 0.0002 was too mild, 0.0004 matched the video best. Lip protection must stay soft (a hard step makes pouches around the mouth).
+- `smooth_face.py`: Taubin smoothing of the face skin (mask pins the eye ring, neck cut, ears, brow line; lips and nose tip partly protected) and head normal recompute. v19 runs it with `--cheek 0`; the `--cheek` width-profile option was v17's cheekbone softening and is superseded by `face_u.py`.
+- `round_face.py`: v18 experiment, NOT used in v19. Inflating the cheek/jaw zone along the normals while smoothing made the cheeks puffy and lumpy (and it narrowed the jaw, which is the opposite of the video's U). Kept for reference.
 - `cmp_ref.py`: renders the head at four angles above reference crops from the launcher video (extract frames with ffmpeg: front ~4.5 s, three-quarter ~3.5 s and ~6.0 s, profile ~7.0 s of the clip).
+- `face_u.py`: v19 face shape. Measures the model's own half-width by height, then re-maps the width toward a target measured from the video (face ~1.8 eye-spacings wide from the eyes to the mouth, ~1.3 at the lower lip, long round chin), lengthens the lower face (nose/mouth/chin down by up to ~0.1) and moves the teeth, brows, earrings and the collar flaps with it. Eyelids and everything at or above y=2.40 inside |x|<0.19 never move. `--width` and `--length` scale the effect.
+- `build_v12_jak.py --shape hull [--inset 0.004] [--round 7]`: eyelid openings that follow the convex hull of the game's eye mesh (arched top, flat bottom) instead of the v12-v15 superellipse (`--shape oval`, still reproduces v13s exactly).
+- `face_tex.py`: face texture clean-up at the original 256 px (fills the empty area inside the ring of eye triangles by diffusion, blends the painted bone shading toward a blur, only inside the face triangles' UV footprint; `--below-eyes` for the static-eyes model).
+- `overlay_ref.py`, `measure_face.py`, `cmp_ref.py`, `cmp_clay.py`, `cmp16*.py`: comparison renders. Reference frames come from your launcher video: `ffmpeg -ss 4.5 -i video.mp4 -frames:v 1 frame.png` (front ~4.5 s and ~10-11 s, three-quarter ~3.5 s and ~6.0 s, profile ~7.0 s).
