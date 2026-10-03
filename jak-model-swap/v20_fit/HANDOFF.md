@@ -1,5 +1,23 @@
 # Jak model: v20 notes (2026-10-03)
 
+## How to resume in a fresh container
+```
+pip install numpy scipy opencv-python-headless pillow bpy
+apt-get install -y libegl1 libgl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0
+W=/home/user/work; mkdir -p $W/trk $W/fr $W/fr30
+cp -r jak-model-swap/v20_fit/py $W/py
+cp jak-model-swap/v20_fit/ref/v18.glb $W/v18.glb
+cp jak-model-swap/v20_fit/ref/v20.glb $W/v19.glb      # current release; the scripts call it v19.glb
+cp jak-model-swap/v20_fit/ref/jak1_upscaled.mp4 $W/
+cp jak-model-swap/v20_fit/data/*.json jak-model-swap/v20_fit/data/*.npy $W/trk/
+cp jak-model-swap/v20_fit/data/lm3d.json $W/
+cd $W && ffmpeg -i jak1_upscaled.mp4 -vf fps=10 fr/f_%03d.png && ffmpeg -i jak1_upscaled.mp4 -vf fps=30 fr30/f_%04d.png
+```
+`ref/` holds the reference video (the repo is private), the v18 base glb and the current v20 glb.
+Scripts expect `trk/keyposes.json`, `trk/traces3.json` and `trk/track_final.json` (all in `data/`).
+The current head is `data/V_v19.npy` (copy it to `trk/V_t12_fair6.npy` for `combo*.py`). Set
+`EYE_LO=0.02 EYE_HI=0.07` for every fitting or verification script.
+
 ## Goal
 Make Jak's head in the OpenGOAL model swap (`eichar-lod0.glb`) look like Jak in the PS3 Collection
 launcher video (`jak1_upscaled.mp4`). The user's latest feedback, given to the Cowork task
