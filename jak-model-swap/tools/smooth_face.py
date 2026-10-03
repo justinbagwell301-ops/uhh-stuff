@@ -2,7 +2,7 @@
 Removes the cheekbone crest, the jaw-corner 'wings' and the flat angular planes while keeping the eyes (pinned, so the eyelids still fit),
 the neck seam, the ears and (partly) the lips and nose tip.
 
-    python3 smooth_face.py IN.glb OUT.glb [--strength 0.9] [--iters 120] [--cheek 1.6]
+    python3 smooth_face.py IN.glb OUT.glb [--strength 0.9] [--iters 120] [--cheek 1.6] [--jaw 0]
 
 Run it on a Jak glb after make_hires.py (works on the main and the static-eyes model).
 Head normals are recomputed afterwards (smooth, welded by position) and the eyelids take the skin's normals.
@@ -15,10 +15,11 @@ from writer import write
 from subdiv import smooth_normals
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 EYE_C=0.115,2.4855; EYE_R=0.07,0.08           # ellipse hugging the eyelid plates
+ZRAMP=(-0.02,0.10)                            # smoothing fades in over this z range (front of the head); a short ramp leaves a ridge along the jaw where smoothed and unsmoothed skin meet
 def masks(Q):
     """(face, cheek) blend masks in 0..1 for welded positions Q."""
     x,y,z=Q[:,0],Q[:,1],Q[:,2]; ax=np.abs(x)
-    face=ss(-0.02,0.10,z)*ss(2.12,2.24,y)*(1-ss(2.50,2.58,y))*(1-ss(0.36,0.48,ax))   # face only: front, above the neck, below the brow line, inside the ears
+    face=ss(ZRAMP[0],ZRAMP[1],z)*ss(2.12,2.24,y)*(1-ss(2.50,2.58,y))*(1-ss(0.36,0.48,ax))   # face only: front, above the neck, below the brow line, inside the ears
     r=np.sqrt(((ax-EYE_C[0])/EYE_R[0])**2+((y-EYE_C[1])/EYE_R[1])**2)
     eye=ss(1.15,1.8,r)                                                          # eyes stay put
     rl=np.sqrt((ax/0.085)**2+((y-2.322)/0.032)**2)
@@ -42,7 +43,7 @@ def profile_move(Q,k):
     sc=1+(np.interp(y,PROFILE_Y,PROFILE_S)-1)*k
     D=np.zeros_like(Q); D[:,0]=x*(sc-1)*ss(0.04,0.10,ax)*ss(-0.02,0.10,z)*(1-ss(0.30,0.40,ax))
     return D
-def smooth_face(P,I,strength=0.9,iters=120,cheek=1.6):
+def smooth_face(P,I,strength=0.9,iters=120,cheek=1.6,jaw=0):
     """P: unwelded positions, I: head triangles. Returns the new positions for all P."""
     key=np.round(P/1e-5).astype(np.int64); _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel()
     Q=P[first].astype(float); n=len(Q); F=inv[I]
@@ -54,17 +55,22 @@ def smooth_face(P,I,strength=0.9,iters=120,cheek=1.6):
     Q=Q+mc[:,None]*profile_move(Q,cheek)            # reshape the cheek/jaw profile first, then smooth over it
     Qb=taubin(Q,A,fixed,iters)
     Qn=Q+(m*strength)[:,None]*(Qb-Q)
+    if jaw>0:                                      # extra smoothing over the jaw line, where a widened cheek meets the jaw underside
+        x_,y_,z_=Qn[:,0],Qn[:,1],Qn[:,2]; ax_=np.abs(x_)
+        mj=ss(2.10,2.17,y_)*(1-ss(2.34,2.40,y_))*ss(-0.02,0.08,z_)*(1-ss(0.30,0.40,ax_))*ss(0.02,0.07,ax_); mj[fixed]=0
+        Qj=taubin(Qn,A,fixed,jaw); Qn=Qn+mj[:,None]*(Qj-Qn)
     inhead=np.zeros(n,bool); inhead[np.unique(F)]=True
     out=P.astype(float).copy(); sel=inhead[inv]; out[sel]=Qn[inv[sel]]
     return out,m[inv],np.linalg.norm(out-P,axis=1)
 if __name__=='__main__':
     a=[x for x in sys.argv[1:] if not x.startswith('--')]; SRC,OUT=a[0],a[1]
+    if '--zramp' in sys.argv: i_=sys.argv.index('--zramp'); ZRAMP=(float(sys.argv[i_+1]),float(sys.argv[i_+2])); a=[x for x in a if x not in (sys.argv[i_+1],sys.argv[i_+2])]; SRC,OUT=a[0],a[1]
     opt=lambda k,d:type(d)(sys.argv[sys.argv.index(k)+1]) if k in sys.argv else d
-    strength,iters,cheek=opt('--strength',0.9),opt('--iters',120),opt('--cheek',1.6)
+    strength,iters,cheek,jaw=opt('--strength',0.9),opt('--iters',120),opt('--cheek',1.6),opt('--jaw',0)
     g,pr,_=load(SRC); raw=open(SRC,'rb').read(); l=struct.unpack('<I',raw[12:16])[0]; sj=json.loads(raw[20:20+l]); blob=g.binary_blob()
     names=[m.name for m in g.materials]; H=pr[names.index('Material__79')]
     head=(H['P'][H['I']][:,:,1]>1.9).all(1)
-    newP,m,move=smooth_face(H['P'],H['I'][head],strength,iters,cheek)
+    newP,m,move=smooth_face(H['P'],H['I'][head],strength,iters,cheek,jaw)
     print('face vertices moved: max %.4f, mean (moved) %.4f, over 0.01: %d'%(move.max(),move[move>1e-6].mean(),(move>0.01).sum()))
     H['P']=newP.astype(np.float32)
     # normals: smooth on the head skin, eyelids copy the nearest skin normals (same as v15's finish_normals)
