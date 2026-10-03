@@ -1,4 +1,4 @@
-# Jak model: v19 notes (2026-10-03)
+# Jak model: v20 notes (2026-10-03)
 
 ## Goal
 Make Jak's head in the OpenGOAL model swap (`eichar-lod0.glb`) look like Jak in the PS3 Collection
@@ -54,8 +54,10 @@ not chubby; no hard angles or creases.
   symmetric residual in front views). The user is happy with the eyes, so they were left alone.
 
 ## Status
-- **v19 is built**: `../JakDaxter_ModelSwap_OpenGOAL_v19_HD.zip`. The head is `data/V_v19.npy`
-  (welded head vertices).
+- **v20 is built**: `../JakDaxter_ModelSwap_OpenGOAL_v20_HD.zip`. The head is `data/V_v19.npy`
+  (welded head vertices). This build was first published as "v19"; it was renamed v20 because the
+  Cowork task also made a v19 (see `../cowork_v19/`). The Blender OBJ in the package comes from
+  `py/make_obj.py`.
 - Made with: `EYE_LO=0.02 EYE_HI=0.07 NCS=36 NCM=11 python3 fit8.py 6 0.04 300 300 3000 2000 2.02 2.20 t12`,
   then `evalfit.local_fair(..., thr=8, rings=3, iters=6)` on the result, then `glbwrite.build`.
   The settings are radius 0.04 with 36 mirrored side and 11 centre-line control points; fairness
@@ -101,8 +103,13 @@ full-res pixels), `poses_r2.json`, `lm3d.json`.
 2. Add traces for his left side (three-quarter frames 37 and 97, back three-quarter 25 and 85) and
    more front frames (42) to constrain jaw width; the front lower face probably still needs to be
    wider.
-3. Then build v19: glb plus INSTALL.bat and RESTORE.bat (copy v18's), previews, and a side-by-side
+3. (done in v20) Build: glb plus INSTALL.bat and RESTORE.bat (copy v18's), previews, and a side-by-side
    clip of the model following the video's head motion (poses exist for the key frames only).
 4. Ask the user: is "chin forward and rounder, chin bottom higher, U jaw" the direction they want?
    They had earlier said "weak chin" and "chin too round", which pull against what the video shows.
 5. Optional: pull the Cowork task's v42 workspace for its 116-frame tracking.
+
+## Comparison with the Cowork v19 (median outline gap, half-res px)
+v18 5.3, Cowork v19 5.7, v20 2.7. v20 was fitted to these traces, so its score is optimistic;
+`qa/p1_tex_4way.jpg` and `qa/p2_clay_4way.jpg` compare all three on frames neither build was fitted
+to.
