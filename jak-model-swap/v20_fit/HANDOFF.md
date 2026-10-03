@@ -67,7 +67,7 @@ not chubby; no hard angles or creases.
   about 4-6, against 6-8 for v18). 21 edges are more than 15 degrees sharper than v18 (the
   abandoned t4 had 252). Bone weights, texture mapping and triangles are unchanged; a posed rig test
   is in `qa/posetest.jpg`.
-- Not yet tested in game. The video's lower face is still a little wider and softer than v19's.
+- Not yet tested in game. The video's lower face is still a little wider and softer than v20's.
 - `crease.py` measures sharpening against v18; `evalfit.py` gives per-frame outline gaps.
 
 ## Code (`py/`); run from a working dir that has `v18.glb`, `fr/`, `trk/`
@@ -97,17 +97,44 @@ not chubby; no hard angles or creases.
 bad: 55, 58, 97, 118), `lm2d_v2.json` (hand-marked landmarks), `traces3.json` (hand-traced outlines,
 full-res pixels), `poses_r2.json`, `lm3d.json`.
 
+## Tracking across the whole video and the side-by-side clip
+- `data/track_final.json` holds head poses for 78 of the 10 fps frames: every stretch where the face
+  is visible (1-13, 37-71, 98-131), minus 12, 14, 55, 72, 116 and 132, which turn too fast and are
+  dropped. Each frame starts from the nearest key poses (`py/track2.py`); frames that failed are
+  tracked again frame by frame from good neighbours (`py/track3.py`), then lightly smoothed. QA
+  overlays are `qa/qa_track_*.jpg`.
+- `../v20_side_by_side.mp4` (30 fps, 9 s): video | v18 | v20 head close-ups, with the model following
+  Jak's head. Poses are interpolated between tracked frames; short black gaps mark the untracked
+  stretches. Made by `py/makevideo.py render`.
+
+## Verification across all 78 frames (`py/verify.py`, `data/verify_all.json`)
+Mean distance (half-res px) from the model's lower-face outline to same-direction video edges,
+averaged per view group (lower is better):
+
+| group | v18 | Cowork v19 | v20 |
+|---|---|---|---|
+| side 1-11 | 6.93 | 6.17 | 6.35 |
+| front 37-54 | 3.46 | 3.82 | 3.19 |
+| turn/profile 56-71 | 6.74 | 6.70 | 6.70 |
+| front 98-115 | 4.01 | 3.85 | 4.12 |
+| profile 118-131 | 6.77 | 6.18 | 6.46 |
+
+v20 beats v18 on 56 of 78 frames. Overall v20 and the Cowork v19 tie (5.19 each); the Cowork v19
+does better in side views and v20 in the first front stretch. This measure cannot see the mouth (the
+lip area is excluded), and any video edge counts as a match, so small differences are noisy.
+
+Tested and rejected (`py/combo.py`, `py/combo2.py`): adding chin-forward, jaw-width and cheek-width
+modes to v20 lowers the edge score (best 5.02, against 5.39 for v20, averaged equally over the six
+view groups), but the clay renders show a bulging chin with a groove under the lip and a ledge
+along the jaw (`qa/clay_v21.jpg`). Even jaw width alone (1.2 cm) gives puffy lumps beside the mouth
+corners (`qa/clay_v21c.jpg`). v20 stays the release.
+
 ## Next steps / open questions
-1. Remove the crease: soften or lower the neck lock and let the neck front follow the chin; try
-   sigma 0.06-0.07 and stronger neighbour smoothing; check with clay renders.
-2. Add traces for his left side (three-quarter frames 37 and 97, back three-quarter 25 and 85) and
-   more front frames (42) to constrain jaw width; the front lower face probably still needs to be
-   wider.
-3. (done in v20) Build: glb plus INSTALL.bat and RESTORE.bat (copy v18's), previews, and a side-by-side
-   clip of the model following the video's head motion (poses exist for the key frames only).
-4. Ask the user: is "chin forward and rounder, chin bottom higher, U jaw" the direction they want?
+1. User to test v20 in game (face, jaw and talking animation).
+2. If the face still needs to be wider or fuller, add width in a way that stays smooth beside the
+   mouth corners (the simple width modes made lumps there).
+3. Ask the user: is "chin forward and rounder, chin bottom higher, U jaw" the direction they want?
    They had earlier said "weak chin" and "chin too round", which pull against what the video shows.
-5. Optional: pull the Cowork task's v42 workspace for its 116-frame tracking.
 
 ## Comparison with the Cowork v19 (median outline gap, half-res px)
 v18 5.3, Cowork v19 5.7, v20 2.7. v20 was fitted to these traces, so its score is optimistic;
