@@ -17,6 +17,11 @@ cd $W && ffmpeg -i jak1_upscaled.mp4 -vf fps=10 fr/f_%03d.png && ffmpeg -i jak1_
 Scripts expect `trk/keyposes.json`, `trk/traces3.json` and `trk/track_final.json` (all in `data/`).
 The current head is `data/V_v19.npy` (copy it to `trk/V_t12_fair6.npy` for `combo*.py`). Set
 `EYE_LO=0.02 EYE_HI=0.07` for every fitting or verification script.
+For v25: also `cp ref/v23.glb $W/v23.glb`, `mkdir $W/bake` and copy `data/eye_manual.json`,
+`data/ps3eye_shape.npy`, `data/ps3eye_centre.npy` to `$W/bake/`; then `py/build_v25.sh 0.03 v25` and
+`python3 py/finish25.py v25 v25.glb v25_preview.glb` (animated) and `py/build_v25.sh 0.03 v25s` +
+`python3 py/finish25.py v25s v25s.glb` (static). Previews: `brender.py ... flat` uses the Standard view
+transform so colours are the texture's own.
 
 ## Goal
 Make Jak's head in the OpenGOAL model swap (`eichar-lod0.glb`) look like Jak in the PS3 Collection
@@ -230,3 +235,54 @@ to.
   rig test with brows and head turned (`qa/eyepose.jpg`).
 - Previews use a stand-in eye texture on the game eye meshes (`*_preview.glb`), not in the game file.
 - Trade-off: the game eye is nearly flat, so from the side the eyes look more set-in than the video's.
+
+## v25: what the user's in-game recordings showed, and the fix
+The user recorded v24 in game (three clips, Oct 4) and said it "looks nothing like it should".
+Target is still the PS3 video; the clips were used only to see how the model actually looks in game.
+- In game the head keeps its bind-pose shape (a camera fitted to goggles/nose/eyes lines the bind-pose
+  render up), so the jaw bone is not what made the face look long.
+- What did: (1) eye openings small and boxy, (2) bright green brows, (3) jaw, under-jaw and neck lit as
+  brightly as the cheeks (in the video they are 43-64% of cheek brightness), (4) blotchy old texture
+  (mirrored head+legs texture with painted features that no longer match the refitted face).
+- Game eye limits (OpenGOAL `merc_replacement.cpp`): `copy_eye_draws` copies the ORIGINAL eye draws
+  (original vertices); a custom draw can't get `eye_id`, so the game's eyeballs stay where they are.
+  The eye texture centre (iris at rest) maps to x=0.1239, y=2.4855. The video's eyes are centred at
+  x=0.098 (hand traced, `data/eye_manual.json`, frames 52 and 109, back-projected onto the game eye).
+- Video eye opening: 0.081 wide x 0.121 tall, centroid y=2.490, top at the brows (`data/ps3eye_shape.npy`,
+  polar radius about its centroid, +x side; mirror for -x).
+
+### v25 animated (`py/animeyes25.py v23.glb v25e.glb 0.012 v25e_preview.glb 0.03`)
+- socket shift 1.2 cm (as v24), then `socket_raise`: socket rim pushed outward (x,y) wherever the video
+  opening + 5 mm needs room (up to 2.8 cm at the top), smooth falloff over 3.5 cm.
+- opening = video shape centred at x=0.1176 (iris rests 0.6 cm outward of centre), top lowered by a
+  3 cm dark band (sin^1.5 taper) which is painted instead; clipped to the game eye's coverage - 3 mm.
+### Head texture (`headsplit.py`, `bl_unwrap.py`, `bake_run.py`, `shadefield.py`, `tex25.py`, `facehd.py`)
+- Head component of Material__79 (head+neck+ears) split into a new material `FaceHD` with its own
+  2048 atlas (Blender smart UV project, 66 deg); legs stay in Material__79; EyeMask uses the same image.
+- Base colour = old texture sampled through the old UVs, saturation x1.12, small dark painted details
+  removed (median of a 8 mm neighbourhood), nostril cavities painted in the nose's tone.
+- Shading = PS3 video projected through the tracked cameras (visibility by splatted z-buffer, grazing and
+  occlusion-edge down-weighting, robust mean), luminance only, averaged with the mirror side within
+  1.2 cm, holes filled harmonically, divided by cheek brightness (146), clipped 0.45-1.08, gamma 0.7;
+  ears held at 0.95 (they move in the video), forehead strip floor 0.78. Interpolated per triangle.
+  (A plain AO/normal model explains only R^2=0.18 of the video's shading, so the measured field is used.)
+- Dark lid band (RGB 22,18,26) painted on plate and skin texels between the lowered opening and the
+  video outline (+1.5 mm).
+### Brows (`finish25.brow_recolor`, `brows25.tweak`)
+- texture recoloured to mean RGB (50,68,32) with strokes softened; 1.3x thicker about the centreline,
+  inner ends 4 mm lower.
+### v25 static (`py/eyes_static.py`)
+- copy_eye_draws=0; own eyeball = game eye mesh moved so its texture centre is at x=0.098 and scaled
+  x1.25 (`EyeStatic`, 256x512 painted: navy iris r=0.0325 (taller 1.3x), lighter lower crescent, pupil,
+  highlight, blue-grey white), iris centred at y=2.499 so its top tucks under the lid band; socket not
+  shifted; openings centred at the video's x=0.098.
+- Tried: pushing this eyeball 8 mm forward with a 12 mm dome (`eyes_static.py ... 0.008 0.012`): hardly
+  visible from the side, not used.
+### Checks
+- `eyecheck.py v25e.glb`: eye pokes through face outside the rim at 0/96 points; openings inside the
+  game eye's coverage by construction.
+- glb sanity: all prims have POSITION/NORMAL/TEXCOORD_0/JOINTS_0/WEIGHTS_0, weights sum to 1, joints<83.
+- `v25_side_by_side.mp4` (`py/makevideo25.py`): every tracked frame, PS3 | v24 | v25 | v25 static.
+### Open
+- In profile the video's eyes wrap around the side of the head and look bigger; ours are flatter.
+- Not yet seen in game (new 2048 texture + one more material).

@@ -14,10 +14,15 @@ sh = sc.display.shading
 sh.light = 'STUDIO'
 if mode == 'tex':
     sh.color_type = 'TEXTURE'
+elif mode == 'flat':
+    sh.color_type = 'TEXTURE'; sh.light = 'FLAT'
 else:
     sh.color_type = 'SINGLE'; sh.single_color = (0.8, 0.62, 0.5)
 sh.show_cavity = False
 sc.render.film_transparent = True
+try:
+    sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+except Exception as e: print('view transform', e)
 sc.render.image_settings.color_mode = 'RGBA'
 w = bpy.data.worlds.new('w'); sc.world = w
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
