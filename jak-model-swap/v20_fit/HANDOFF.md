@@ -313,3 +313,43 @@ Target is still the PS3 video; the clips were used only to see how the model act
 - `fit26/fit.py` (free-form contour fitter) was tried first: it pulled the jaw into a shelf; not used.
 - Checks: eyecheck (no poke-through), glb sanity OK; `qa/jaw_fix_v26.jpg` (user's angle, old and
   corrected camera), `../v26_side_by_side.mp4` (`py/makevideo26.py`).
+
+## v27: new eyes, colour palette all around, mouth (user: "needs new eyes", "colour pallet does not match all the way around", "hair fitted to his head better", "lined up pixel for pixel")
+Work dir was /home/user/work (not in the repo); tools copied to `fit26/`, `col27/`, `eyes27/`, `py/`.
+### Poses
+- `fit26/track27.json` = track26 + rear-view poses for frames 25, 33, 84 (`fit26/rear_poses.json`, landmark
+  PnP). 81 frames. The video loops every 60 frames (frame k == k+60), 10 fps.
+### Eyes (`eyes27/iris.py`)
+- The game composites each eye from the iris texture (whole cell at iris-scale 1, cleared to its pixel
+  (0,0)), a pupil sprite and a lid sprite; `copy_eye_draws` keeps the ORIGINAL eye geometry, so only the
+  texture can change. Jak's iris is tpage `eichar` / `bam-iris-16x16` (only Jak uses it); pupil/lid are in
+  `common` (shared, left alone).
+- New iris 128x128 (`iris_texture(rx=0.26, ry=0.34)`, measured from the video: iris ~0.059 x 0.095 model
+  units, tall oval): navy core -> blue rim, light-blue lower crescent, faint gloss, dark rim, sclera
+  (228,233,243) also in pixel (0,0). Ships as
+  `custom_assets/jak1/texture_replacements/eichar/bam-iris-16x16.png` (applied at Decompile).
+- `preview_eye_rest.png` is the stand-in for the animated preview build only.
+- Lid band (`py/tex25.py`): graded from LID_LO at the opening to lid_rgb at the lid line; colours are the
+  video's warm dark brown (LID_LO (50,42,32), lid (26,21,16) RGB), not the earlier bluish purple.
+### Colours (`col27/sample.py`, `col27/hairtex.py`, `col27/build27.py`)
+- Per-vertex video colour samples with z-buffer visibility over 74 frames -> `col27/samples.npz` (work dir).
+- Hair: HSV polynomial on (y, z, |x|) (`hair_coefs.npy`), roots toward olive (V*(1-0.28*g)), strand detail
+  from the old texture at 0.45; each hair prim gets a new smart-UV atlas + 1024 texture. Stripes gone.
+- `split_head`: head tris (min y > 2.385) of Material__64 -> new material `StrapHead` (x(0.72,0.74,0.66),
+  video strap ~ (68,50,31)); of Material__72 -> `Sideburns` (x(0.70,0.64,0.60), blur 1.5).
+### Mouth (`fit26/mouthfix.py`, `apply_mouth.py`, `membrane.py`, `visopen.py`, `finish26.sh`)
+- New mouth-bone weights (oval opening, inner surface by normal), stretched "membrane" tris (jaw 20 deg,
+  > 2.5x) get UVs on a dark patch; tris visible at rest (`vis_<tag>.npz` rest > 3 px) are excluded so the
+  rest lip line stays clean. Inside of the mouth painted (38,16,12). Lip line = Gaussian along the seam.
+  `cutlips.py` (deleting tris) made white holes: not used.
+### Build
+- `fit26/membrane.py v26 && v26s; fit26/finish26.sh; col27/build27.py v26.glb v27.glb "JDJak v27 (animated)"`
+  (same for v26_preview -> v27_preview, v26s -> v27s); then put `eyes27/preview_eye_rest.png` into
+  v27_preview's Material__73.
+### Open (next)
+- Hair SHAPE: the model's tuft is taller/flared; video hair is compact and hugs the back of the head. Fit
+  against outlines from side, rear (25/33/84) and front frames (task 17).
+- Pixel-level alignment pass over all tracked frames (task 18); Jak 2/3 launcher videos only as a guide.
+- Breathing (user: Jak's idle breathing stretches the whole model): keep the neck deep inside the collar;
+  test with exaggerated neck/chest poses.
+- Face is still a bit flatter/more orange than the video in front views.

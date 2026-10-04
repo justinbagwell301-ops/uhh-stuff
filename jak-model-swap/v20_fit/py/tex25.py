@@ -2,7 +2,46 @@ import numpy as np, cv2, sys
 sys.path.insert(0,'/home/user/work/py')
 import atlas, facehd, animeyes25
 from scipy.spatial import cKDTree
-def make(model, split, uvfile, shade, N=2048, sat=1.12, band=0.03, lid_rgb=(22,18,26), shift=0.012, out=None, open_cx=None):
+def mouth_paint(S, split, col, inside_rgb=(38,16,12), line_k=0.62, line_w=0.0011):
+    """dark mouth interior (as in the Jak 2/3 launcher renders when the mouth opens), a clean lip line
+    (Jak 1 video: thin dark brown line), and no painted philtrum line"""
+    sys.path.insert(0,'/home/user/work/fit26'); import mouthfix
+    from scipy.spatial import cKDTree
+    sp_=np.load(split); Vh,Fh=sp_['Vh'],sp_['Fh']; nh=len(Fh)
+    inner,fz=mouthfix.classify(Vh,Fh); bag=mouthfix.mouth_bag(Vh,Fh,inner,fz)
+    tb=bag[Fh].sum(1)>=2
+    t=S['t']; X=S['X']; head=t<nh; tt=np.where(head,t,0)
+    inside=head&tb[tt]
+    # the inner faces of the lips (inside the fold, just behind the visible lip surface) are seen when the mouth opens
+    reg=mouthfix.region(X)&head; _,fzt=mouthfix.classify(Vh,Fh,X[reg],margin=0.0)
+    xs0,ys0,xc0=mouthfix.seam(Vh,Fh,bag)
+    fold=np.zeros(len(X),bool); ri=np.where(reg)[0]
+    fold[ri]=(np.nan_to_num(X[ri,2]-fzt,nan=0)<-0.0025)&(np.abs(X[ri,1]-np.interp(X[ri,0],xs0,ys0))<0.014)&(np.abs(X[ri,0])<xc0+0.006)
+    inside|=fold
+    col=col.copy(); col[inside]=np.array(inside_rgb[::-1],np.float32)
+    # lip line on the front surface along the bag rim
+    import scipy.sparse as sps
+    n=len(Vh); E=np.r_[Fh[:,[0,1]],Fh[:,[1,2]],Fh[:,[2,0]]]
+    rim=np.zeros(n,bool); m=bag[E[:,0]]!=bag[E[:,1]]; rim[E[m].ravel()]=True; rim&=bag
+    rimv=Vh[rim]; rimv=rimv[rimv[:,2]>np.nanmax(Vh[bag,2])-0.02]
+    kd=cKDTree(rimv); d,_=kd.query(X)
+    xs,ys,xc=mouthfix.seam(Vh,Fh,bag)
+    # smooth lip line along the seam curve (not the irregular rim of the mesh)
+    ysx=np.interp(X[:,0],xs,ys); dy=X[:,1]-ysx
+    fade=1-np.clip((np.abs(X[:,0])-(xc-0.012))/0.016,0,1)
+    ln=head&~inside&(np.abs(dy)<0.004)&(np.abs(X[:,0])<xc+0.004)&(X[:,2]>0.25)
+    k=1-(1-line_k)*np.exp(-(dy[ln]/line_w)**2)*fade[ln]
+    col[ln]*=k[:,None]
+    # philtrum: replace the painted vertical line with the colour beside it
+    ph=head&~inside&(np.abs(X[:,0])<0.012)&(X[:,1]>xs.mean()*0+np.interp(0,xs,ys)+0.004)&(X[:,1]<2.392)&(X[:,2]>0.3)
+    side=head&~inside&(np.abs(X[:,0])>0.014)&(np.abs(X[:,0])<0.026)&(X[:,2]>0.29)
+    for y0 in np.arange(2.32,2.395,0.004):
+        a=ph&(np.abs(X[:,1]-y0)<0.002); b=side&(np.abs(X[:,1]-y0)<0.003)
+        if a.any() and b.sum()>5: col[a]=np.median(col[b],0)
+    print('mouth paint: inside texels',int(inside.sum()),'lip line',int(ln.sum()),'philtrum',int(ph.sum()))
+    return col
+LID_LO=(50,42,32)   # video: warm dark brown shadow under the upper lid (was bluish)
+def make(model, split, uvfile, shade, N=2048, sat=1.12, band=0.03, lid_rgb=(26,21,16), shift=0.012, out=None, open_cx=None):
     animeyes25.OPEN_CX=open_cx
     import bake
     S=bake.setup(model,split,uvfile,N)
@@ -39,7 +78,10 @@ def make(model, split, uvfile, shade, N=2048, sat=1.12, band=0.03, lid_rgb=(22,1
         top=np.clip(np.sin(a),0,1)
         edge=rf+0.0015*top                      # a little past the PS3 outline
         t=np.clip((edge-rho)/0.002,0,1)*(rho>=ri-0.003)*(top>0.05)   # 1 inside the band, soft 2 mm outer edge
-        k=np.where(m)[0]; col[k]=col[k]*(1-t[:,None])+lid*t[:,None]
+        fr=np.clip((rho-ri)/np.maximum(rf-ri,1e-4),0,1)[:,None]        # 0 at the opening edge, 1 at the lid line
+        lidc=np.array(LID_LO,np.float32)[::-1]*(1-fr)+lid*fr
+        k=np.where(m)[0]; col[k]=col[k]*(1-t[:,None])+lidc*t[:,None]
+    col=mouth_paint(S,split,col)
     img,_=facehd.compose(N,S['ys'],S['xs'],col,np.full(len(col),10.0),col,corr=False)
     if out: cv2.imwrite(out,img)
     return img
