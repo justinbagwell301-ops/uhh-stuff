@@ -184,3 +184,15 @@ to.
 - Remaining differences are now mostly surface rather than shape: the video's skin is lighter and
   more peach, its irises are larger and darker blue, and its brows are thicker. These are texture
   changes and look different under the game's own lighting.
+
+## v22 (built by `py/build_v22.py v19.glb v22.glb data/collar_sectors_v20.json data/hair_fit.json data/ear_fit2.json`)
+- v21's collar edit (one straight edge line) was wrong: measured per sector around the neck
+  (`py/collar3.py`: in every tracked frame, find the video's first blue pixel down a vertical line at
+  each sector's collar-top position), v20's front and side heights already matched; only the back
+  was too tall. v21 fixed the back but flattened the side flaps.
+- v22 starts from v20's collar and applies the measured per-sector corrections (`py/collar4.py`,
+  symmetrized, smoothed, clipped to [-0.13, +0.04]). Mean |collar top - video|: v20 0.050,
+  v21 0.046, v22 0.023 (front 0.019, sides 0.019, back 0.031).
+- Neck a=0.075 b=0.080 z0=0.04. Hair and ears as v21.
+- The all-part edge score (`partscore.py`) barely separates v20/v21/v22 (differences of about
+  0.1 px) and penalises the new chin-to-neck boundary, so it is not used to choose between them.
