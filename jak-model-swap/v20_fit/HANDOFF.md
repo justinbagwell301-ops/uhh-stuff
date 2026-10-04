@@ -174,3 +174,13 @@ to.
   are animated (raised and swept back in the profile shots), so profile frames are not used.
 - Per-part outline scores, all 78 frames (`py/partscore.py`): hair 5.83 -> 5.16, ears 6.51 -> 6.19.
 - Rig test: `qa/posetest_v21.jpg`. Side-by-side: `../v21_side_by_side.mp4`.
+
+## After v21 (not yet in a build)
+- Neck tube a=0.075, b=0.080, z0=0.04 (slimmer than v21's 0.088/0.095/0.05) matches the traced
+  neck sides in front view better: neck outline gap 7.4 -> 7.0 px full res (`py/neckfit.py`,
+  `py/neckeval.py`). Fold into the next build.
+- Remaining side-view mismatch: in the video a short stretch of throat shows between the chin and
+  the collar flap (frame 4, about 10 px); in the model the collar's front flap covers it.
+- Remaining differences are now mostly surface rather than shape: the video's skin is lighter and
+  more peach, its irises are larger and darker blue, and its brows are thicker. These are texture
+  changes and look different under the game's own lighting.
