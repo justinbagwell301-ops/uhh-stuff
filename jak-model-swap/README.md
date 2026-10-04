@@ -1,6 +1,6 @@
 # Jak & Daxter model swap (OpenGOAL, Jak 1)
 
-`JakDaxter_ModelSwap_OpenGOAL_v20_HD.zip` is the latest installable mod (v18 HD head with the lower face refitted to the PS3 launcher video; see `v20_fit/HANDOFF.md`; the Cowork v19 is kept in `cowork_v19/`). `JakDaxter_ModelSwap_OpenGOAL_v16.zip` is the latest from the earlier pipeline (high resolution; v15 is the lower-resolution fallback) (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
+`JakDaxter_ModelSwap_OpenGOAL_v21_HD.zip` is the latest installable mod (v20 plus a neck, lower collar front, swept-back hair and slimmer ears, all fitted to the PS3 launcher video; `v21_side_by_side.mp4` compares it). `JakDaxter_ModelSwap_OpenGOAL_v20_HD.zip` is the previous one (v18 HD head with the lower face refitted to the PS3 launcher video; see `v20_fit/HANDOFF.md`; the Cowork v19 is kept in `cowork_v19/`). `JakDaxter_ModelSwap_OpenGOAL_v16.zip` is the latest from the earlier pipeline (high resolution; v15 is the lower-resolution fallback) (older versions are kept for comparison; v11 has a bug that hides Daxter's face).
 
 `tools/` rebuilds Jak from the v9 model:
 

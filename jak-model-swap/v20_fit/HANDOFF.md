@@ -158,3 +158,19 @@ corners (`qa/clay_v21c.jpg`). v20 stays the release.
 v18 5.3, Cowork v19 5.7, v20 2.7. v20 was fitted to these traces, so its score is optimistic;
 `qa/p1_tex_4way.jpg` and `qa/p2_clay_4way.jpg` compare all three on frames neither build was fitted
 to.
+
+## v21 (neck, collar, hair, ears), built by `py/build_v21.py v19.glb v21.glb data/hair_fit.json data/ear_fit2.json`
+- Neck: `py/neck.py` extends the head mesh's open bottom loop down to y 1.98 (elliptical tube, skin UVs
+  copied from the loop, weights blended from the loop's bones to neckA/chest). Glb rebuilt with
+  `py/glbrebuild.py` because the head gains vertices.
+- Collar (`py/collar2.py`, a=2.235 b=-0.45 cap=2.30): the collar's top edge is lowered to
+  height = a + b*z (capped), measured from the video with `py/measure_collar.py` (front centre) and
+  `py/measure_side.py` (side views, with the arms lowered by `py/posed.py` so the shoulders match).
+- Hair (`data/hair_fit.json`, `partfit.hair_tf`): height x1.03, sweep back 0.18/unit, width x0.85,
+  shift -0.12, tilt 3.7 deg, depth x1.33; fitted by `py/hairfit.py` to `data/hair_traces.json`.
+  Free reshaping (`py/pdeform.py`, `py/fit_hair_nr.py`) tangled the hair and was rejected.
+- Ears (`data/ear_fit2.json`): rig ear-bone weights select the ear; length x0.65, thickness x0.55,
+  small rotation; fitted by `py/earfit2.py` on front frames 46, 37, 100, 109, 42. The video's ears
+  are animated (raised and swept back in the profile shots), so profile frames are not used.
+- Per-part outline scores, all 78 frames (`py/partscore.py`): hair 5.83 -> 5.16, ears 6.51 -> 6.19.
+- Rig test: `qa/posetest_v21.jpg`. Side-by-side: `../v21_side_by_side.mp4`.
