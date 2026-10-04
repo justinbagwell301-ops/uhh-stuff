@@ -286,3 +286,30 @@ Target is still the PS3 video; the clips were used only to see how the model act
 ### Open
 - In profile the video's eyes wrap around the side of the head and look bigger; ours are flatter.
 - Not yet seen in game (new 2048 texture + one more material).
+
+## v26: neck lump, jaw and cheeks (user: "huge lump on his neck", "smooth jaw", "cheeks way too narrow")
+### Side-view poses were wrong (fixed: `fit26/track26.json`)
+- Side frames (1-11, 56-71, 117-131) in `track_final.json` were 15-35 deg off: their landmarks had been
+  matched to the FAR eye/earring. Hand-marked the NEAR-side eye centre, nose tip, mouth corner and
+  earring on 13 side frames (`fit26/marks.json`); per frame PnP (`fit26/retrack.py`) gives 1-7 px;
+  poses between marked frames are interpolated (slerp in camera space) and checked on 8 unmarked
+  frames (`qa/retrack_check_unmarked_frames.jpg`). Front frames are unchanged.
+  Use `fit26/track26.json` for everything from now on (bake: `TRK=fit26/track26.json`).
+### Lower head (`fit26/sculpt.py`, params `fit26/prm_v26.json`, welded head `fit26/V_v26.npy`)
+- Traced outlines with the corrected poses (`fit26/traces.json`): centre profile on frames 3, 9, 60, 121,
+  118 (+ jaw underside on 118), cheek/jaw sides on 46 and 109.
+- chin_recede: chin pulled back up to 2.8 cm (0 at the lower lip, full at y=2.255, front only).
+- remap: everything below the jaw line Yj(x,z)=2.255+0.26*max(0,0.265-z)+0.3*x^2 is re-laid along
+  each meridian (angle about (0, z=0.06)): jaw edge -> under-jaw rising 1.2 cm inward to the throat
+  ellipse (rx 0.085, rz 0.125 front / 0.105 back) -> straight neck to the base ring at y=2.0
+  (rx 0.078, rz 0.085/0.088, centre z=0.045) inside the collar.
+- taper 0.8 cm (lower cheeks toward the chin) and cheek +0.8 cm (y 2.26-2.43); weighted Laplacian
+  smoothing (80 iters) up to 4 cm above the jaw line, lips excluded.
+- Front outline after: within about +-1 cm of the video (frames 46, 109); profile follows the traces.
+- `fit26/build_base.py`: positions + smooth normals, mouth-bone weight faded out below y 2.13-2.23
+  (moved to the other joints) so the neck no longer follows the jaw (`qa/jaw_open_test_v23_v26.jpg`).
+- v26base.glb -> `py/build_v26.sh 0.03 v26 v26base.glb` + `finish25.py v26 v26.glb v26_preview.glb`;
+  static: `py/build_v26.sh 0.03 v26s v26base.glb` + `finish25.py v26s v26s.glb`.
+- `fit26/fit.py` (free-form contour fitter) was tried first: it pulled the jaw into a shelf; not used.
+- Checks: eyecheck (no poke-through), glb sanity OK; `qa/jaw_fix_v26.jpg` (user's angle, old and
+  corrected camera), `../v26_side_by_side.mp4` (`py/makevideo26.py`).

@@ -8,7 +8,8 @@ rng=np.random.default_rng(1)
 others=[p for p in S['P'] if p['mat'] not in ('Material__79','EyeMask')]
 occ=bake.surface_samples(others,0.0012,rng)
 print('texels',len(S['X']),'occ pts',len(occ))
-trk=json.load(open('trk/track_final.json'))
+import os
+trk=json.load(open(os.environ.get('TRK','trk/track_final.json')))
 frames=[k for k in sorted(trk,key=int) if int(k) not in skip]
 nT=len(S['X']); cols=np.zeros((len(frames),nT,3),np.uint8); ws=np.zeros((len(frames),nT),np.float32)
 t0=time.time()
