@@ -215,3 +215,18 @@ to.
 - Frames 101-107 (face scores worse for every version): head pose is fine (goggles and eye outlines
   fit); the video's eyes move and blink and the cheeks shift with expression there, which a static
   model can't follow.
+
+## v24 = v23 with the game's animated eyes (`py/animeyes.py v23.glb v24b.glb 0.012`, then the
+## painted-eye materials removed so the material list matches the working v16 animated-eye build)
+- Game eye meshes: `tools/rip_eyes.json` (programmer_eye_left/right, weighted to neckB). Node extras
+  `copy_eye_draws: 1`; painted eyes (Material__74/75) replaced by `EyeMask` (eyelid plates in skin
+  colour, `tools/eyelid.py` build_plate) and `EyeLash` (dark band on the upper rim).
+- The game iris rests at x=0.124, y=2.485 (texture centre); the video/v23 iris at x=0.105. With v23's
+  openings the irises rest toward the outer corners, so the sockets are shifted 1.2 cm outward
+  (`socket_shift`); the visible opening is kept inside the game eye's coverage (pulled in up to
+  13 mm at the outer corners) so nothing behind the head shows.
+- Lower lids pushed forward (`py/eyepush.py`, up to 2.7 cm, smoothed) because the game eye sat in
+  front of v23's lower lids. Checks: game eye is frontmost only inside the openings (front view),
+  rig test with brows and head turned (`qa/eyepose.jpg`).
+- Previews use a stand-in eye texture on the game eye meshes (`*_preview.glb`), not in the game file.
+- Trade-off: the game eye is nearly flat, so from the side the eyes look more set-in than the video's.
