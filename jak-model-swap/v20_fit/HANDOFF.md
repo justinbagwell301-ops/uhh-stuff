@@ -196,3 +196,13 @@ to.
 - Neck a=0.075 b=0.080 z0=0.04. Hair and ears as v21.
 - The all-part edge score (`partscore.py`) barely separates v20/v21/v22 (differences of about
   0.1 px) and penalises the new chin-to-neck boundary, so it is not used to choose between them.
+
+## v23 = v22 + brows (`py/brows.py v22.glb v23.glb 0.75 5 0.009 1.5`)
+- `py/browmeasure.py`: dark-green brow pixels in 36 front frames vs projected brow mesh. v22: model
+  brows 33% too long (outer ends), 15 px too low, drooping outward (slope +0.14 vs video -0.09).
+- Fix per brow about its inner end: length x0.75, tilt 5 deg (outer end up), raise 0.009, thickness
+  x1.5 about the brow centreline, z re-projected onto the forehead. Result: width ratio 0.995, height
+  offset 0.3 px, slope -0.08 / +0.13 vs video -0.09 / +0.08, thickness 13-14 px vs video 13
+  (`py/browthick.py`).
+- Earrings: side views already match (`py/earringfit.py`, `qa/earring_dets.jpg`); the high
+  earring edge score came from the far earring leaking through gaps in the point renderer.
