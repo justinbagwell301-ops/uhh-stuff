@@ -206,3 +206,12 @@ to.
   (`py/browthick.py`).
 - Earrings: side views already match (`py/earringfit.py`, `qa/earring_dets.jpg`); the high
   earring edge score came from the far earring leaking through gaps in the point renderer.
+
+## Checked after v23 (no change needed)
+- Skin colour (`py/colorsample.py`): video cheek skin BGR [74,112,166] (HSV hue 12, sat 141) vs the
+  texture at the same surface points BGR [96,143,197] (hue 14, sat 131). Hue and saturation match;
+  the texture is slightly lighter than the lit video. The browner look in the Workbench previews is
+  the preview lighting, so the textures are left alone.
+- Frames 101-107 (face scores worse for every version): head pose is fine (goggles and eye outlines
+  fit); the video's eyes move and blink and the cheeks shift with expression there, which a static
+  model can't follow.
